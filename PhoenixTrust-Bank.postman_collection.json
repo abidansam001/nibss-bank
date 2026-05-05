@@ -1,0 +1,325 @@
+{
+  "info": {
+    "name": "PhoenixTrust Bank — NibssByPhoenix",
+    "_postman_id": "phoenixtrust-bank-api",
+    "description": "Complete API collection for PhoenixTrust Bank backend integrated with NibssByPhoenix.\n\nFlow:\n1. Register customer\n2. Login (saves token automatically)\n3. Verify BVN or NIN\n4. Create account (auto-funded ₦15,000)\n5. Name enquiry → Transfer → Check balance → View history",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1", "type": "string" },
+    { "key": "token",   "value": "", "type": "string" },
+    { "key": "accountNumber", "value": "", "type": "string" },
+    { "key": "bankCode", "value": "999123", "type": "string" },
+    { "key": "lastReference", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🏥 System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "Register Bank with NIBSS (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/register-bank",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-admin-secret", "value": "admin_super_secret_change_me" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"your@email.com\",\n  \"bankName\": \"PhoenixTrust Bank\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🔐 Authentication",
+      "item": [
+        {
+          "name": "Register Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  console.log('Customer registered. Now login to get token.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Adaeze\",\n  \"lastName\": \"Okonkwo\",\n  \"email\": \"adaeze@example.com\",\n  \"phone\": \"08012345678\",\n  \"dateOfBirth\": \"1995-06-15\",\n  \"address\": \"12 Victoria Island, Lagos\",\n  \"password\": \"SecurePass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('token', json.data.token);",
+                  "  console.log('Token saved automatically.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"adaeze@example.com\",\n  \"password\": \"SecurePass123!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "🪪 Onboarding / KYC",
+      "item": [
+        {
+          "name": "Get Onboarding Status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/onboarding/status",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Verify BVN",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/onboarding/verify-bvn",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bvn\": \"12345678901\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Verify NIN (alternative)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/onboarding/verify-nin",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nin\": \"98765432101\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "🏦 Account",
+      "item": [
+        {
+          "name": "Create Bank Account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.account) {",
+                  "  pm.collectionVariables.set('accountNumber', json.data.account.accountNumber);",
+                  "  console.log('Account number saved: ' + json.data.account.accountNumber);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accounts",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountType\": \"savings\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Account Details",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accounts/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Check Balance",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accounts/balance",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "💸 Transfers",
+      "item": [
+        {
+          "name": "Name Enquiry (intra-bank)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/transfers/name-enquiry?accountNumber={{accountNumber}}&bankCode={{bankCode}}",
+              "query": [
+                { "key": "accountNumber", "value": "{{accountNumber}}" },
+                { "key": "bankCode", "value": "{{bankCode}}" }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Name Enquiry (inter-bank)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/transfers/name-enquiry?accountNumber=0123456789&bankCode=058",
+              "query": [
+                { "key": "accountNumber", "value": "0123456789" },
+                { "key": "bankCode", "value": "058" }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Intra-bank Transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.reference) {",
+                  "  pm.collectionVariables.set('lastReference', json.data.reference);",
+                  "  console.log('Reference saved: ' + json.data.reference);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/transfers/intra",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toAccountNumber\": \"RECIPIENT_ACCOUNT_NUMBER\",\n  \"amount\": 2000,\n  \"narration\": \"Test intra-bank payment\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Inter-bank Transfer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.data && json.data.reference) {",
+                  "  pm.collectionVariables.set('lastReference', json.data.reference);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/transfers/inter",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toAccountNumber\": \"0123456789\",\n  \"toBankCode\": \"058\",\n  \"amount\": 1500,\n  \"narration\": \"Test inter-bank payment\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Transaction Status Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transfers/status/{{lastReference}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "📊 Transaction History",
+      "item": [
+        {
+          "name": "Get Transaction History (page 1)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/transactions?page=1&limit=20",
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Get Single Transaction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/transactions/{{lastReference}}",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        }
+      ]
+    }
+  ]
+}
